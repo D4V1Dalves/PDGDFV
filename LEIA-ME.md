@@ -13,6 +13,8 @@ Site para a Liz, feito em React + Tailwind + Three.js.
 
 ## Publicar
 
-Ao enviar para a branch `main`, o GitHub Actions gera o site e publica no GitHub Pages.
+    npm run publicar
+
+Gera o site e envia para a branch `gh-pages`, que o GitHub Pages publica em https://d4v1dalves.github.io/PDGDFV/
 
 O site antigo (com o editor Ctrl+Shift+P) ficou guardado em `legado/`.
