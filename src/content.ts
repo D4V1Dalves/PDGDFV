@@ -142,11 +142,20 @@ export const musicas = {
   capitulo: 'Dá o play na gente',
   titulo: ['Tem música que', 'foi feita pra você.'],
   fundo: `${A}cf689919353d25c4.mp3`,
+  // tema: cor que explode do disco e pinta o fundo da seção quando a faixa é escolhida
   faixas: [
-    { nome: 'Flor de li(z)', sub: 'Você + eu', src: `${A}2f7ecffb2737af94.mp3` },
-    { nome: 'Golden Hour', sub: 'Meu amor, Liz', src: `${A}982a587974366d1a.mp3` },
-    { nome: 'Cópia proibida', sub: 'Nosso próximo capítulo', src: `${A}da71a81a003f4624.mp3` },
+    { nome: 'Flor de li(z)', sub: 'Você + eu', src: `${A}2f7ecffb2737af94.mp3`, tema: 'vinho' },
+    { nome: 'Golden Hour', sub: 'Meu amor, Liz', src: `${A}982a587974366d1a.mp3`, tema: 'dourado' },
+    { nome: 'Cópia proibida', sub: 'Nosso próximo capítulo', src: `${A}da71a81a003f4624.mp3`, tema: 'vinho' },
   ],
+} as const;
+
+export type TemaMusica = { fundo: string; texto: string; destaque: string; confete: string[] };
+
+export const temasMusica: Record<'padrao' | 'vinho' | 'dourado', TemaMusica> = {
+  padrao: { fundo: '#d01f3c', texto: '#f3eadb', destaque: '#e9c27d', confete: ['#f0a6b2', '#e9c27d', '#fff1f3'] },
+  vinho: { fundo: '#5a2028', texto: '#f3eadb', destaque: '#f0a6b2', confete: ['#f0a6b2', '#e9c27d', '#fff1f3', '#ff3b5c', '#ffd1dc'] },
+  dourado: { fundo: '#e0ae4a', texto: '#5a2028', destaque: '#7a2e38', confete: ['#fffaf0', '#5a2028', '#d01f3c', '#fff1c4', '#7a2e38'] },
 };
 
 export const futuro = {
@@ -166,6 +175,17 @@ export const ceu = {
   botao: 'Descobrir sua surpresa',
   imagem: `${A}c1318771dc4e65fa.svg`,
   final: 'Te amo muito, muito, muito, Liz. ♥',
+};
+
+// Contagem regressiva no fim: só à meia-noite do Natal o site mostra onde o presente está.
+// A mensagem fica codificada (base64) para não aparecer em texto puro no código do site.
+export const presente = {
+  data: new Date('2026-12-25T00:00:00-03:00'),
+  apoio: 'Ah, e mais uma coisinha...',
+  titulo: ['Tem um presentinho', 'esperando por você.'],
+  texto: 'À meia-noite do dia 25 de dezembro, este lugar te conta onde ele está.',
+  final: 'Seu presentinho está...',
+  mensagemCodificada: 'RW0gY2ltYSBkbyBzZXUgZ3VhcmRhIHJvdXBh',
 };
 
 export const rodape = {

@@ -1,4 +1,4 @@
-import { motion, useMotionValue, useScroll, useSpring, useTransform, useVelocity } from 'motion/react';
+import { motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react';
 import type { MotionValue } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { faixaCorrida, hero } from '../content';
@@ -160,14 +160,11 @@ function Fruta({ e, x, y, s, d, mx, my, prog, i, touch }: (typeof FRUTAS)[number
   );
 }
 
-/* Faixa corrida que inclina e acelera com a velocidade da rolagem */
+/* Faixa corrida: o texto corre sozinho, sem reagir à rolagem */
 export function FaixaCorrida() {
-  const { scrollY } = useScroll();
-  const vel = useSpring(useVelocity(scrollY), { stiffness: 200, damping: 50 });
-  const skew = useTransform(vel, [-3000, 0, 3000], [8, 0, -8]);
   const itens = [...faixaCorrida, ...faixaCorrida];
   const linha = (rev: boolean, cls: string) => (
-    <motion.div style={{ skewY: skew }} className={`flex overflow-hidden py-4 ${cls}`}>
+    <div className={`flex overflow-hidden py-4 ${cls}`}>
       <motion.div
         className="flex shrink-0 gap-10 pr-10 font-display text-4xl font-bold whitespace-nowrap uppercase md:text-6xl"
         animate={{ x: rev ? ['-50%', '0%'] : ['0%', '-50%'] }}
@@ -179,7 +176,7 @@ export function FaixaCorrida() {
           </span>
         ))}
       </motion.div>
-    </motion.div>
+    </div>
   );
   return (
     <div className="relative z-10 -my-6 rotate-[-2deg] overflow-hidden" aria-hidden>

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
 import type { MotionValue } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { album, carta, ceu, citacao, futuro, musicas, rodape } from '../content';
+import { album, carta, ceu, citacao, futuro, musicas, rodape, temasMusica } from '../content';
 import { useAudio } from '../lib/audio';
 import { useTouch } from '../lib/hooks';
 import { Capitulo, TituloMascara } from './Secoes';
@@ -353,34 +353,121 @@ function Visualizador({ ativo }: { ativo: boolean }) {
   return <canvas ref={ref} aria-hidden className="h-20 w-full md:h-28" />;
 }
 
+type Onda = { id: number; cor: string; x: number; y: number };
+
+// Estilhaços de cor saindo do centro do disco
+function explodirCores(alvo: HTMLElement, x: number, y: number, cores: string[]) {
+  const n = 46;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    const tam = 8 + Math.random() * 26;
+    const ang = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+    const dist = 120 + Math.random() * 380;
+    const cor = cores[i % cores.length];
+    const forma = i % 4 === 0 ? 'clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);' : i % 4 === 1 ? '' : 'border-radius:999px;';
+    s.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${tam}px;height:${tam * (i % 4 === 0 ? 1.6 : 1)}px;background:${cor};${forma}pointer-events:none;z-index:20;box-shadow:0 0 18px ${cor};`;
+    if (i % 4 === 1) {
+      s.textContent = '♥';
+      s.style.cssText = `position:absolute;left:${x}px;top:${y}px;font-size:${tam + 8}px;line-height:1;color:${cor};pointer-events:none;z-index:20;text-shadow:0 0 16px ${cor};`;
+    }
+    alvo.appendChild(s);
+    s.animate(
+      [
+        { transform: 'translate(-50%,-50%) scale(0) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist}px)) scale(1) rotate(${(Math.random() - 0.5) * 540}deg)`, opacity: 1, offset: 0.7 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * dist * 1.15}px), calc(-50% + ${Math.sin(ang) * dist * 1.15 + 120}px)) scale(.6)`, opacity: 0 },
+      ],
+      { duration: 2200 + Math.random() * 1000, easing: 'cubic-bezier(.25,.7,.35,1)' },
+    ).onfinish = () => s.remove();
+  }
+}
+
 export function Musicas() {
   const { atual, tocando, alternar, progresso } = useAudio();
   const faixaAtual = typeof atual === 'number' ? atual : null;
   const girando = faixaAtual !== null && tocando;
 
+  const secao = useRef<HTMLElement>(null);
+  const disco = useRef<HTMLDivElement>(null);
+  // A última faixa escolhida define a cor, mesmo depois que ela termina
+  const [escolhida, setEscolhida] = useState<number | null>(null);
+  const [base, setBase] = useState(temasMusica.padrao.fundo);
+  const [ondas, setOndas] = useState<Onda[]>([]);
+  const [pulso, setPulso] = useState(0);
+  const tema = escolhida !== null ? temasMusica[musicas.faixas[escolhida].tema] : temasMusica.padrao;
+
+  const escolher = (i: number) => {
+    const mudou = !(faixaAtual === i && tocando);
+    alternar(i);
+    if (!mudou || !secao.current || !disco.current) return;
+    const novo = temasMusica[musicas.faixas[i].tema];
+    const rs = secao.current.getBoundingClientRect();
+    const rd = disco.current.getBoundingClientRect();
+    const x = rd.left + rd.width / 2 - rs.left;
+    const y = rd.top + rd.height / 2 - rs.top;
+    setEscolhida(i);
+    setPulso((p) => p + 1);
+    setOndas((o) => [...o.slice(-2), { id: Date.now(), cor: novo.fundo, x, y }]);
+    explodirCores(secao.current, x, y, novo.confete);
+  };
+
+  const vars = { '--texto': tema.texto, '--destaque': tema.destaque, backgroundColor: base } as React.CSSProperties;
+
   return (
-    <section className="relative overflow-hidden bg-rubi py-28 text-creme md:py-40">
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,#e9c27d33,transparent_50%),radial-gradient(circle_at_10%_90%,#2a0d1288,transparent_60%)]" />
+    <section ref={secao} style={vars} className="relative isolate overflow-hidden py-28 text-[var(--texto)] transition-colors duration-700 md:py-40">
+      {/* ondas de cor que se abrem a partir do disco */}
+      {ondas.map((o) => (
+        <motion.div
+          key={o.id}
+          aria-hidden
+          className="absolute inset-0 -z-10"
+          style={{ backgroundColor: o.cor }}
+          initial={{ clipPath: `circle(0px at ${o.x}px ${o.y}px)` }}
+          animate={{ clipPath: `circle(150vmax at ${o.x}px ${o.y}px)` }}
+          transition={{ duration: 1.6, ease: [0.55, 0, 0.3, 1] }}
+          onAnimationComplete={() => {
+            setBase(o.cor);
+            setOndas((lista) => lista.filter((x) => x.id >= o.id));
+          }}
+        />
+      ))}
+      {/* anel de choque */}
+      {ondas.slice(-1).map((o) => (
+        <motion.div
+          key={`anel-${o.id}`}
+          aria-hidden
+          className="pointer-events-none absolute -z-10 size-40 rounded-full border-4"
+          style={{ left: o.x - 80, top: o.y - 80, borderColor: tema.destaque }}
+          initial={{ scale: 0.4, opacity: 1 }}
+          animate={{ scale: 9, opacity: 0 }}
+          transition={{ duration: 1.3, ease: 'easeOut' }}
+        />
+      ))}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_80%_20%,#ffffff22,transparent_50%),radial-gradient(circle_at_10%_90%,#2a0d1255,transparent_60%)]" />
+
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-6 md:grid-cols-2 md:px-10">
         <div>
-          <Capitulo className="text-ouro">{musicas.capitulo}</Capitulo>
+          <Capitulo className="text-[var(--destaque)] transition-colors duration-700">{musicas.capitulo}</Capitulo>
           <TituloMascara linhas={musicas.titulo} className="text-5xl md:text-6xl lg:text-7xl" />
-          <ul className="mt-10 divide-y divide-creme/20 border-y border-creme/20">
+          <ul className="mt-10 divide-y divide-current/20 border-y border-current/20">
             {musicas.faixas.map((f, i) => {
               const ativa = faixaAtual === i;
               return (
                 <li key={f.nome}>
-                  <button onClick={() => alternar(i)} className="group flex w-full items-center gap-5 py-5 text-left transition-colors hover:text-ouro" aria-pressed={ativa && tocando}>
-                    <span className={`grid size-12 shrink-0 place-items-center rounded-full border transition ${ativa ? 'border-ouro bg-ouro text-vinho' : 'border-creme/40 group-hover:border-ouro'}`}>
+                  <button onClick={() => escolher(i)} className="group flex w-full items-center gap-5 py-5 text-left transition-colors hover:text-[var(--destaque)]" aria-pressed={ativa && tocando}>
+                    <span
+                      className={`grid size-12 shrink-0 place-items-center rounded-full border transition ${ativa ? 'border-[var(--destaque)] bg-[var(--destaque)] text-[var(--fundo-btn)]' : 'border-current/40 group-hover:border-[var(--destaque)]'}`}
+                      style={ativa ? ({ '--fundo-btn': base } as React.CSSProperties) : undefined}
+                    >
                       {ativa && tocando ? '❚❚' : '▶'}
                     </span>
                     <span className="flex-1">
                       <span className="block font-display text-3xl font-extrabold uppercase md:text-4xl">{f.nome}</span>
-                      <span className="font-mao text-xl text-creme/70">{f.sub}</span>
+                      <span className="font-mao text-xl opacity-75">{f.sub}</span>
                     </span>
                     {ativa && (
-                      <span className="hidden h-1 w-20 overflow-hidden rounded bg-creme/20 sm:block">
-                        <span className="block h-full bg-ouro" style={{ width: `${progresso * 100}%` }} />
+                      <span className="hidden h-1 w-20 overflow-hidden rounded bg-current/20 sm:block">
+                        <span className="block h-full bg-[var(--destaque)]" style={{ width: `${progresso * 100}%` }} />
                       </span>
                     )}
                   </button>
@@ -392,19 +479,24 @@ export function Musicas() {
 
         {/* disco de vinil */}
         <div className="relative mx-auto w-full max-w-md">
-          <motion.div
-            animate={{ rotate: girando ? 360 : 0 }}
-            transition={girando ? { duration: 4, repeat: Infinity, ease: 'linear' } : { duration: 0.8 }}
-            className="relative aspect-square rounded-full bg-[repeating-radial-gradient(circle,#111_0,#111_2px,#1d1d1d_3px,#111_4px)] shadow-[0_30px_80px_rgba(0,0,0,.6)]"
-          >
-            <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent,#ffffff22,transparent_30%,transparent_50%,#ffffff18,transparent_80%)]" />
-            <div className="absolute inset-[32%] grid place-items-center rounded-full bg-gradient-to-br from-rosa to-rubi text-center shadow-inner">
-              <div>
-                <p className="text-3xl">♥</p>
-                <p className="font-display text-sm font-bold tracking-widest uppercase">{faixaAtual !== null ? musicas.faixas[faixaAtual].nome : 'L + D'}</p>
+          <motion.div key={pulso} ref={disco} initial={pulso ? { scale: 0.85 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 9 }}>
+            <motion.div
+              animate={{ rotate: girando ? 360 : 0 }}
+              transition={girando ? { duration: 4, repeat: Infinity, ease: 'linear' } : { duration: 0.8 }}
+              className="relative aspect-square rounded-full bg-[repeating-radial-gradient(circle,#111_0,#111_2px,#1d1d1d_3px,#111_4px)] shadow-[0_30px_80px_rgba(0,0,0,.6)]"
+            >
+              <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent,#ffffff22,transparent_30%,transparent_50%,#ffffff18,transparent_80%)]" />
+              <div
+                className="absolute inset-[32%] grid place-items-center rounded-full text-center text-creme shadow-inner transition-[background] duration-700"
+                style={{ background: escolhida !== null ? `linear-gradient(135deg, ${tema.destaque}, ${tema.fundo})` : 'linear-gradient(135deg,#f0a6b2,#d01f3c)' }}
+              >
+                <div>
+                  <p className="text-3xl">♥</p>
+                  <p className="font-display text-sm font-bold tracking-widest uppercase">{faixaAtual !== null ? musicas.faixas[faixaAtual].nome : 'L + D'}</p>
+                </div>
               </div>
-            </div>
-            <div className="absolute inset-[48.5%] rounded-full bg-noite" />
+              <div className="absolute inset-[48.5%] rounded-full bg-noite" />
+            </motion.div>
           </motion.div>
           {/* braço da agulha */}
           <motion.div

@@ -4,6 +4,7 @@ import { Abertura, BotaoMusica } from './components/Abertura';
 import { CoracaoScroll } from './components/CoracaoScroll';
 import { CoracoesCursor, Particulas, ProgressoRolagem } from './components/Efeitos';
 import { FaixaCorrida, Hero } from './components/Hero';
+import { Presente } from './components/Presente';
 import { Contador, Devocional, Historia, Reparo } from './components/Secoes';
 import { Album, Carta, Ceu, Citacao, Futuro, Musicas, Rodape } from './components/Secoes2';
 import { AudioProvider } from './lib/audio';
@@ -58,6 +59,7 @@ export default function App() {
         <Musicas />
         <Futuro />
         <Ceu />
+        <Presente />
       </main>
       <Rodape />
     </AudioProvider>
